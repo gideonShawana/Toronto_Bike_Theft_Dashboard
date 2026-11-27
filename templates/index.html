@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Toronto Bike Theft | Data Quality</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fa;
+            color: #16243a;
+            font: 16px system-ui, sans-serif
+        }
+
+        main {
+            width: min(1100px, 100% - 32px);
+            margin: 30px auto 50px
+        }
+
+        header {
+            padding: 28px;
+            background: #122a43;
+            color: #fff;
+            border-radius: 17px
+        }
+
+        header p {
+            margin: .4rem 0
+        }
+
+        .eyebrow {
+            color: #abeddb;
+            font-weight: 700;
+            letter-spacing: .07em;
+            text-transform: uppercase;
+            font-size: .76rem
+        }
+
+        h1 {
+            margin: .35rem 0;
+            font-size: clamp(1.55rem, 4vw, 2.4rem)
+        }
+
+        h2 {
+            margin: 0 0 .75rem
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+            margin: 16px 0
+        }
+
+        .card,
+        .panel {
+            background: white;
+            border: 1px solid #d7e0ec;
+            border-radius: 13px;
+            padding: 15px
+        }
+
+        .card strong {
+            font-size: 1.6rem;
+            display: block
+        }
+
+        .card span,
+        .muted {
+            color: #455870
+        }
+
+        .panel {
+            padding: 19px
+        }
+
+        .controls,
+        .pages {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: end
+        }
+
+        label {
+            display: grid;
+            gap: 5px;
+            font-size: .9rem;
+            font-weight: 650
+        }
+
+        input,
+        select,
+        button,
+        .button {
+            font: inherit;
+            padding: 8px 10px;
+            border: 1px solid #8b9bb0;
+            border-radius: 7px;
+            background: #fff;
+            color: #122a43
+        }
+
+        button,
+        .button {
+            background: #145b54;
+            color: #fff;
+            border-color: #145b54;
+            text-decoration: none;
+            cursor: pointer
+        }
+
+        a {
+            color: #115353
+        }
+
+        .table {
+            overflow-x: auto;
+            margin: 12px 0
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            text-align: left
+        }
+
+        th,
+        td {
+            padding: 9px;
+            border-bottom: 1px solid #d7e0ec;
+            overflow-wrap: anywhere
+        }
+
+        th {
+            background: #edf3f8
+        }
+
+        code {
+            overflow-wrap: anywhere
+        }
+
+        .pages {
+            align-items: center
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header>
+            <p class="eyebrow">Data quality review{% if demo %} · synthetic demo{% endif %}</p>
+            <h1>Toronto Bike Theft Dashboard</h1>
+            <p>Review CSV validation exceptions before using the data in reporting.</p>
+            <p>Source file: <code>{{ filename }}</code></p>
+        </header>
+        <section class="cards" aria-label="Validation summary">
+            <div class="card"><strong>{{ "{:,}".format(report.checked) }}</strong><span>Records checked</span></div>
+            <div class="card"><strong>{{ "{:,}".format(report.flagged) }}</strong><span>Records flagged</span></div>
+            {% for key, label in rules.items() %}<div class="card"><strong>{{ "{:,}".format(report.counts[key])
+                    }}</strong><span>{{ label }}</span></div>{% endfor %}
+        </section>
+
+        <section class="panel" aria-labelledby="chart-title">
+            <h2 id="chart-title">Findings by rule</h2>
+            <p class="muted">Full dataset. Percentages use all records checked. A record can appear under more than one
+                rule.</p>
+            <img src="{{ url_for('chart_image') }}"
+                alt="Bar chart of flagged records by rule; the counts are also shown in the summary cards."
+                style="display:block;width:100%;max-width:1000px;height:auto;">
+        </section>
+
+
+        <section class="panel">
+            <h2>Findings</h2>
+            <form class="controls" method="get"><label>Rule<select name="rule">
+                        <option value="">All rules</option>{% for key,label in rules.items() %}<option value="{{ key }}"
+                            {% if rule==key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select></label>
+                <label>Search findings<input type="search" name="q" maxlength="120" value="{{ query }}"
+                        placeholder="Record, ID, date or detail"></label>
+                <button type="submit">Apply filters</button><a href="{{ url_for('dashboard') }}">Clear</a><a
+                    class="button" href="{{ url_for('export',rule=rule,q=query) }}">Download matching CSV</a>
+            </form>
+            <p class="muted">{{ matching }} matching findings. A record can have more than one finding.</p>
+            {% if results %}<div class="table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Record</th>
+                            <th scope="col">Row ID</th>
+                            <th scope="col">Incident ID</th>
+                            <th scope="col">Report date</th>
+                            <th scope="col">Finding</th>
+                        </tr>
+                    </thead>
+                    <tbody>{% for item in results %}<tr>
+                            <td>{{ item.record }}</td>
+                            <td>{{ item.row_id or "—" }}</td>
+                            <td>{{ item.event_id or "—" }}</td>
+                            <td>{{ item.report_date or "—" }}</td>
+                            <td><strong>{{ rules[item.rule] }}</strong><br>{{ item.detail }}</td>
+                        </tr>{% endfor %}</tbody>
+                </table>
+            </div>
+            <nav class="pages" aria-label="Result pages">{% if page > 1 %}<a
+                    href="{{ url_for('dashboard',rule=rule,q=query,page=page-1) }}">Previous</a>{% endif %}<span>Page {{
+                    page }} of {{ pages }}</span>{% if page < pages %}<a
+                    href="{{ url_for('dashboard',rule=rule,q=query,page=page+1) }}">Next</a>{% endif %}</nav>
+            {% else %}<p>No findings match these filters.</p>{% endif %}
+        </section>
+    </main>
+</body>
+
+</html>

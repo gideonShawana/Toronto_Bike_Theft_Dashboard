@@ -1,18 +1,20 @@
 # Toronto Bike Theft Data Quality Dashboard
 
-A Python and Flask project for reviewing the quality of Toronto’s open bicycle theft records. The goal is to turn a raw CSV into a report that shows which records need review and why.
+A Flask dashboard for validating Toronto bicycle theft records. It flags missing incident IDs, missing or unparseable report dates, and exact duplicate rows. Reviewers can filter findings, download them as CSV, and see the percentage of records flagged by each rule in a chart built with pandas, NumPy, and Matplotlib.
 
-## Planned features
+## Run the demo
 
-- Flag missing incident IDs, unparseable report dates, and exact duplicate rows.
-- Show how many records were checked, how many were flagged, and which rules fired.
-- Export the findings as a CSV with a record reference and reason for each flag.
+From the repository root, using Python in a virtual environment:
 
-## Project status
+```powershell
+python -m pip install -r requirements.txt
+python app.py
+```
 
-In development. My first milestone is to inspect the source CSV and test the validation rules on a small sample with known issues. Then I’ll connect the checker to a Flask dashboard.
+Open http://127.0.0.1:5000/. The bundled synthetic demo shows **6 records checked, 4 flagged records, and 5 findings**. A record can trigger more than one rule.
 
-## Data and project credits
+## Use the Toronto dataset
 
-- Data source: [Toronto Open Data — Bicycle Thefts](https://open.toronto.ca/dataset/bicycle-thefts), published by the Toronto Police Service.
-- This is my independent follow-up to a [Centennial College group project](https://github.com/you1424/COMP309GroupProject/tree/main) that I led. The follow-up focuses on data validation and reporting.
+Download the CSV from [Toronto Open Data](https://open.toronto.ca/dataset/bicycle-thefts/), then run `python app.py --csv "path/to/bicycle-thefts.csv"`. The official CSV is downloaded separately.
+
+This project follows up on a [Centennial College group project](https://github.com/you1424/COMP309GroupProject) I led. The original project explored prediction. This dashboard focuses on data validation and reporting.
